@@ -3,6 +3,7 @@ const app = express();
 const ConnectDB = require("./config/database");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
+require("dotenv").config();
 
 
 app.use(
@@ -30,8 +31,8 @@ app.use("/", userRouter);
 ConnectDB()
   .then(() => {
     console.log("database is connected and only THEN the server is listening");
-    app.listen(7777, () => {
-      console.log("Server is listening / running on port 7777");
+    app.listen(process.env.PORT, () => {
+      console.log("Server is listening / running on port " + process.env.PORT);
     });
   })
   .catch((error) => {

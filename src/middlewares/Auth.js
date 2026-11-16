@@ -17,7 +17,7 @@ const userAuth = async(req, res, next) => {
     }
   
     //verify token
-    const decodedObj = jwt.verify(token,"mysecret@key");
+    const decodedObj = jwt.verify(token,process.env.JWT_SECRET);
   
     //return user token/ data if valid
     const {_id} = decodedObj;
