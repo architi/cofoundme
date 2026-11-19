@@ -29,9 +29,11 @@ authRouter.post("/signup", async (req, res) => {
     });
 
     await user.save();
-    res.send("new user has succesfully been created!" + user);
+    res
+      .status(201)
+      .json({ message: "new user has successfully been created!" });
   } catch (error) {
-    res.status(400).send("error in signing up please check" + error.message);
+    res.status(400).json({ message: "error in signing up please check " + error.message });
   }
 });
 
@@ -56,12 +58,15 @@ authRouter.post("/login", async (req, res) => {
       res.cookie("token", token, {
         expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       });
-      res.send(user);
+      const safeUser = user.toObject();
+      delete safeUser.password;
+      res.json(safeUser);
+      
     } else {
       throw new Error("invalid credentials");
     }
   } catch (error) {
-    res.status(400).send("ERROR :" + error.message);
+    res.status(400).json({ message: "ERROR :" + error.message });
   }
 });
 

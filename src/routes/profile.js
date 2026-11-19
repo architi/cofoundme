@@ -1,4 +1,6 @@
 const express = require("express");
+const bcrypt = require("bcrypt");
+const validator = require("validator");
 
 const profileRouter = express.Router();
 const { userAuth } = require("../middlewares/Auth");
@@ -8,7 +10,7 @@ const { validateProfileEdit } = require("../utils/validatation");
 profileRouter.get("/profile", userAuth, async (req, res) => {
   try {
     const user = req.user;
-    console.log("hi welcome back" + user);
+    
 
     res.send(user);
   } catch (err) {

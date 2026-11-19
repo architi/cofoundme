@@ -6,6 +6,8 @@ const ConnectionRequest = require("../models/connectionRequest");
 
 const User = require("../models/user");
 
+const sendEmail = require("../utils/sendEmail"); 
+
 //dynamic for interested & ignored only
 requestRouter.post("/request/send/:status/:toUserId", userAuth, async (req, res) => {
   try {
@@ -61,6 +63,18 @@ requestRouter.post("/request/send/:status/:toUserId", userAuth, async (req, res)
 
     const data = await connectionRequest.save();
 
+    if (status === "interested") {
+      try {
+        const emailRes = await sendEmail.run(toUser.emailId, {
+          toName: toUser.firstName,
+          fromName: req.user.firstName,
+        });
+        console.log("EMAIL RESULT:", emailRes);
+      } catch (emailErr) {
+        console.log("EMAIL ERROR:", emailErr.message);
+      }
+    }
+   
     res.json({
       message: req.user.firstName + " " + status + " " + toUser.firstName,
       data,
@@ -105,6 +119,8 @@ requestRouter.post(
       connectionRequest.status = status;
 
       const data = await connectionRequest.save();
+
+      
 
       res.json({
         message: `Connection request ${status} successfully`,
