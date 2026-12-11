@@ -6,6 +6,8 @@ const createSendEmailCommand = (
   toAddress,
   fromAddress,
   { toName, fromName },
+  subject,
+  body = {},
 ) => {
   return new SendEmailCommand({
     Destination: {
@@ -15,37 +17,52 @@ const createSendEmailCommand = (
       Body: {
         Html: {
           Charset: "UTF-8",
-          Data: buildRequestEmailHtml({
-            toName,
-            fromName,
-            profileUrl: "https://cofoundme.in",
-          }),
+          Data:
+            body.html ||
+            buildRequestEmailHtml({
+              toName,
+              fromName,
+              profileUrl: "https://cofoundme.in",
+            }),
         },
         Text: {
           Charset: "UTF-8",
-          Data: `Hey ${toName}, ${fromName} just slid into your requests on CoFoundMe. Take a look: https://cofoundme.in`,
+          Data:
+            body.text ||
+            `Hey ${toName}, ${fromName} just slid into your requests on CoFoundMe. Take a look: https://cofoundme.in`,
         },
       },
       Subject: {
         Charset: "UTF-8",
-        Data: `${fromName} just slid into your requests`,
+        Data: subject,
       },
     },
     Source: fromAddress,
   });
 };
 
-const run = async (toAddress, { toName, fromName }) => {
-  const command = createSendEmailCommand(toAddress, "architi@cofoundme.in", {
-    toName,
-    fromName,
-  });
+const run = async (
+  toAddress,
+  { toName, fromName },
+  subject = `${fromName} just slid into your requests`,
+  body,
+) => {
+  const command = createSendEmailCommand(
+    toAddress,
+    "architi@cofoundme.in",
+    {
+      toName,
+      fromName,
+    },
+    subject,
+    body,
+  );
 
   try {
     return await sesClient.send(command);
   } catch (err) {
     console.error("SES send failed:", err.name, err.message);
-    return null; 
+    return null;
   }
 };
 
