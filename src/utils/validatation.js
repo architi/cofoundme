@@ -14,6 +14,37 @@ const validateSignUp = (req) => {
   }
 };
 
+const STAGES = ["idea", "prototype", "launched", "revenue"];
+const COMMITMENTS = ["full-time", "part-time", "weekends"];
+
+// plain text fields and their maximum length
+const TEXT_FIELDS = {
+  building: 200,
+  bring: 150,
+  need: 150,
+  location: 60,
+};
+
+const URL_FIELDS = ["githubUrl", "linkedinUrl"];
+
+// Fields that may be cleared. An empty string means "remove this value".
+const OPTIONAL_FIELDS = [
+  "lastName",
+  "gender",
+  "about",
+  "photoUrl",
+  "building",
+  "stage",
+  "bring",
+  "need",
+  "commitment",
+  "location",
+  "githubUrl",
+  "linkedinUrl",
+];
+
+const isBlank = (value) => value === undefined || value === null || value === "";
+
 const validateProfileEdit = (req) => {
   const allowedFields = [
     "firstName",
@@ -23,6 +54,10 @@ const validateProfileEdit = (req) => {
     "about",
     "photoUrl",
     "age",
+    ...Object.keys(TEXT_FIELDS),
+    "stage",
+    "commitment",
+    ...URL_FIELDS,
   ];
 
   const isValid = Object.keys(req.body).every((field) =>
@@ -46,7 +81,69 @@ const validateProfileEdit = (req) => {
     }
   }
 
+  // text fields: must be strings and not too long
+  for (const [field, max] of Object.entries(TEXT_FIELDS)) {
+    const value = req.body[field];
+    if (isBlank(value)) continue;
+    if (typeof value !== "string" || value.trim().length > max) {
+      throw new Error(`${field} must be text of at most ${max} characters.`);
+    }
+  }
+
+  if (!isBlank(req.body.stage) && !STAGES.includes(req.body.stage)) {
+    throw new Error("Stage must be one of: " + STAGES.join(", ") + ".");
+  }
+
+  if (
+    !isBlank(req.body.commitment) &&
+    !COMMITMENTS.includes(req.body.commitment)
+  ) {
+    throw new Error(
+      "Commitment must be one of: " + COMMITMENTS.join(", ") + ".",
+    );
+  }
+
+  for (const field of URL_FIELDS) {
+    const value = req.body[field];
+    if (isBlank(value)) continue;
+    if (
+      typeof value !== "string" ||
+      value.length > 200 ||
+      !validator.isURL(value.trim(), {
+        protocols: ["http", "https"],
+        require_protocol: true,
+      })
+    ) {
+      throw new Error(`${field} must be a link starting with http:// or https://`);
+    }
+  }
+
+  if (req.body.skills !== undefined) {
+    const skills = req.body.skills;
+    if (
+      !Array.isArray(skills) ||
+      skills.length > 10 ||
+      skills.some((s) => typeof s !== "string" || s.trim().length === 0 || s.length > 30)
+    ) {
+      throw new Error("Skills must be up to 10 short words or phrases.");
+    }
+  }
+
   return true;
 };
 
-module.exports = { validateSignUp, validateProfileEdit };
+// Turns the request body into the values we save.
+// Empty strings on optional fields become undefined, which removes them.
+const normalizeProfileEdit = (body) => {
+  const updates = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (OPTIONAL_FIELDS.includes(key)) {
+      updates[key] = isBlank(value) ? undefined : value;
+    } else {
+      updates[key] = value;
+    }
+  }
+  return updates;
+};
+
+module.exports = { validateSignUp, validateProfileEdit, normalizeProfileEdit };
