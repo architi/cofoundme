@@ -4,15 +4,22 @@ const validator = require("validator");
 
 const profileRouter = express.Router();
 const { userAuth } = require("../middlewares/Auth");
-const { validateProfileEdit } = require("../utils/validatation");
+const {
+  validateProfileEdit,
+  normalizeProfileEdit,
+} = require("../utils/validatation");
+
+// Never send the password hash to the browser
+const toSafeUser = (user) => {
+  const safeUser = user.toObject();
+  delete safeUser.password;
+  return safeUser;
+};
 
 //profile/view
 profileRouter.get("/profile", userAuth, async (req, res) => {
   try {
-    const user = req.user;
-    
-
-    res.send(user);
+    res.json(toSafeUser(req.user));
   } catch (err) {
     res.status(400).send("please log in again: " + err.message);
   }
@@ -26,13 +33,14 @@ profileRouter.patch("/profile/edit", userAuth, async (req, res) => {
 
     const loggedInUser = req.user;
 
-    Object.keys(req.body).forEach((key) => {
-      loggedInUser[key] = req.body[key];
+    const updates = normalizeProfileEdit(req.body);
+    Object.keys(updates).forEach((key) => {
+      loggedInUser[key] = updates[key];
     });
 
     await loggedInUser.save();
     res.json({
-      data: loggedInUser,
+      data: toSafeUser(loggedInUser),
     });
   } catch (error) {
     res.status(400).send("some error occurred: " + error.message);
