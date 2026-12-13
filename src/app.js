@@ -20,7 +20,7 @@ const authRouter = require("./routes/auth");
 const profileRouter = require("./routes/profile");
 const requestRouter = require("./routes/request");
 const userRouter = require("./routes/user");
-const paymentRouter = require("./routes/payment");
+// const paymentRouter = require("./routes/payment");
 
 //connecting the routers to the main app
 app.use("/", authRouter);
