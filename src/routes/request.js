@@ -64,17 +64,16 @@ requestRouter.post("/request/send/:status/:toUserId", userAuth, async (req, res)
     const data = await connectionRequest.save();
 
     if (status === "interested") {
-      try {
-        const emailRes = await sendEmail.run(toUser.emailId, {
+      // not awaited: the swipe responds right away, the email sends in the background
+      sendEmail
+        .run(toUser.emailId, {
           toName: toUser.firstName,
           fromName: req.user.firstName,
-        });
-        console.log("EMAIL RESULT:", emailRes);
-      } catch (emailErr) {
-        console.log("EMAIL ERROR:", emailErr.message);
-      }
+        })
+        .then((emailRes) => console.log("EMAIL RESULT:", emailRes))
+        .catch((emailErr) => console.log("EMAIL ERROR:", emailErr.message));
     }
-   
+
     res.json({
       message: req.user.firstName + " " + status + " " + toUser.firstName,
       data,
