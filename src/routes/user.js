@@ -12,6 +12,7 @@ const USER_SAFE_DATA = [
   "gender",
   "skills",
   "about",
+  "profession",
   "building",
   "stage",
   "bring",
