@@ -1,6 +1,12 @@
 //api level validation function for checking req.body data
 
 const validator = require("validator");
+const {
+  parseGithub,
+  parseLinkedin,
+  canonicalGithub,
+  canonicalLinkedin,
+} = require("./socialLinks");
 
 const validateSignUp = (req) => {
   const { firstName, lastName, emailId, password } = req.body;
@@ -19,6 +25,7 @@ const COMMITMENTS = ["full-time", "part-time", "weekends"];
 
 // plain text fields and their maximum length
 const TEXT_FIELDS = {
+  profession: 60,
   building: 200,
   bring: 150,
   need: 150,
@@ -29,6 +36,7 @@ const URL_FIELDS = ["githubUrl", "linkedinUrl"];
 
 // Fields that may be cleared. An empty string means "remove this value".
 const OPTIONAL_FIELDS = [
+  "profession",
   "lastName",
   "gender",
   "about",
@@ -103,19 +111,16 @@ const validateProfileEdit = (req) => {
     );
   }
 
-  for (const field of URL_FIELDS) {
-    const value = req.body[field];
-    if (isBlank(value)) continue;
-    if (
-      typeof value !== "string" ||
-      value.length > 200 ||
-      !validator.isURL(value.trim(), {
-        protocols: ["http", "https"],
-        require_protocol: true,
-      })
-    ) {
-      throw new Error(`${field} must be a link starting with http:// or https://`);
-    }
+  if (!isBlank(req.body.githubUrl) && !parseGithub(req.body.githubUrl)) {
+    throw new Error(
+      "GitHub link must be your profile, like https://github.com/yourname",
+    );
+  }
+
+  if (!isBlank(req.body.linkedinUrl) && !parseLinkedin(req.body.linkedinUrl)) {
+    throw new Error(
+      "LinkedIn link must be your profile, like https://www.linkedin.com/in/yourname",
+    );
   }
 
   if (req.body.skills !== undefined) {
@@ -137,7 +142,11 @@ const validateProfileEdit = (req) => {
 const normalizeProfileEdit = (body) => {
   const updates = {};
   for (const [key, value] of Object.entries(body)) {
-    if (OPTIONAL_FIELDS.includes(key)) {
+    if (key === "githubUrl" && !isBlank(value)) {
+      updates[key] = canonicalGithub(value);
+    } else if (key === "linkedinUrl" && !isBlank(value)) {
+      updates[key] = canonicalLinkedin(value);
+    } else if (OPTIONAL_FIELDS.includes(key)) {
       updates[key] = isBlank(value) ? undefined : value;
     } else {
       updates[key] = value;
