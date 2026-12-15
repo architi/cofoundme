@@ -8,6 +8,10 @@ const {
   validateProfileEdit,
   normalizeProfileEdit,
 } = require("../utils/validatation");
+const {
+  parseGithub,
+  githubProfileExists,
+} = require("../utils/socialLinks");
 
 // Never send the password hash to the browser
 const toSafeUser = (user) => {
@@ -34,6 +38,15 @@ profileRouter.patch("/profile/edit", userAuth, async (req, res) => {
     const loggedInUser = req.user;
 
     const updates = normalizeProfileEdit(req.body);
+
+    // a GitHub profile must really exist (skipped if GitHub can't be reached)
+    if (updates.githubUrl && updates.githubUrl !== loggedInUser.githubUrl) {
+      const exists = await githubProfileExists(parseGithub(updates.githubUrl));
+      if (exists === false) {
+        throw new Error("We couldn't find that GitHub profile. Check the link.");
+      }
+    }
+
     Object.keys(updates).forEach((key) => {
       loggedInUser[key] = updates[key];
     });
