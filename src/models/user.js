@@ -1,6 +1,7 @@
 // const { default: mongoose } = require("mongoose");
 const validator = require("validator"); // built in fn that helps with validation for fields
 const mongoose = require("mongoose");
+const { parseGithub, parseLinkedin } = require("../utils/socialLinks");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 
@@ -72,12 +73,20 @@ const userSchema = new mongoose.Schema(
 
     photoUrl: {
       type: String,
-      trim: true,
+      trim: true, 
     },
 
+    
     building: {
       type: String,
       maxLength: 200,
+      trim: true,
+    },
+
+    
+    profession: {
+      type: String,
+      maxLength: 60,
       trim: true,
     },
 
@@ -89,6 +98,7 @@ const userSchema = new mongoose.Schema(
       },
     },
 
+    // what they bring to a team / what they are looking for
     bring: {
       type: String,
       maxLength: 150,
@@ -120,13 +130,10 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxLength: 200,
       validate(value) {
-        if (
-          !validator.isURL(value, {
-            protocols: ["http", "https"],
-            require_protocol: true,
-          })
-        ) {
-          throw new Error("GitHub link must start with http:// or https://");
+        if (!parseGithub(value)) {
+          throw new Error(
+            "GitHub link must be a profile link like https://github.com/yourname",
+          );
         }
       },
     },
@@ -136,18 +143,15 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxLength: 200,
       validate(value) {
-        if (
-          !validator.isURL(value, {
-            protocols: ["http", "https"],
-            require_protocol: true,
-          })
-        ) {
-          throw new Error("LinkedIn link must start with http:// or https://");
+        if (!parseLinkedin(value)) {
+          throw new Error(
+            "LinkedIn link must be a profile link like https://www.linkedin.com/in/yourname",
+          );
         }
       },
     },
   },
-  { timestamps: true }, //creates updated and created timestamp in db for each user instances
+  { timestamps: true }, 
 );
 
 //jwt token offloaded here to make cause it is closely related to user and called back in login api
